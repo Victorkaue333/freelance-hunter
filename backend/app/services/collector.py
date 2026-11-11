@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from ..collectors.html import collect_html
 from ..collectors.rss import collect_rss
-from ..models import CollectionRun, Opportunity, Source
+from ..models import CollectionRun, Opportunity, Profile, Source
 from .classifier import classify
 
 # Segurança: evitar SSRF em páginas internas e metadata cloud. Restrição de redirects nos clients.
@@ -26,6 +26,7 @@ def validate_source_url(url: str) -> None:
 async def execute_collection(session: Session, run: CollectionRun) -> None:
     errors: list[str] = []
     try:
+        profile = session.get(Profile, "default")
         for source in session.scalars(select(Source).where(Source.enabled.is_(True))).all():
             try:
                 validate_source_url(source.url)
@@ -36,7 +37,7 @@ async def execute_collection(session: Session, run: CollectionRun) -> None:
                     link = record["url"]
                     if session.scalar(select(Opportunity.id).where(Opportunity.url == link)):
                         continue
-                    fields = classify(record["title"], record["description"], record["published_at"])
+                    fields = classify(record["title"], record["description"], record["published_at"], profile)
                     session.add(Opportunity(source_id=source.id, **record, **fields))
                     try:
                         session.flush()

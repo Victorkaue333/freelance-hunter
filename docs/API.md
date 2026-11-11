@@ -7,7 +7,8 @@
 - `PATCH /sources/{id}?enabled=true|false` — habilita/desabilita
 - `GET /opportunities?q=&hiring_only=&favorites=&contact=&limit=` — lista filtrada
 - `GET /opportunities/{id}` — detalhe
-- Oportunidade inclui `score` (0–100) e `score_reasons`: motivos heurísticos separados por `; `, cada um com os pontos somados, ex.: `Tecnologias: python, react (+12); Anúncio de contratação (+20)`. Vazio em registros anteriores à migração `0002`.
+- Oportunidade inclui `score` (0–100) e `score_reasons`: motivos heurísticos separados por `; `, cada um com os pontos somados, ex.: `Tecnologias: python, react (+12); Anúncio de contratação (+20)`. Vazio em registros anteriores à migração `0002`. Com perfil salvo, entram também `Bate com seu perfil: python (+8)` (8 pontos por tecnologia do perfil citada, teto 24) e `País de interesse: BR (+10)`.
+- Oportunidade inclui `country`: código ISO-2 detectado por palavras-chave no título/descrição (primeira correspondência, palavra inteira) ou `null`.
 - `PATCH /opportunities/{id}` — favorito, descartado, notas, revisão de contratação ou contato
 - `POST /collections` — dispara coleta manual, retorna execução `202`
 - `GET /collections` — histórico
@@ -15,6 +16,9 @@
 - `GET /applications` — lista propostas
 - `POST /applications` — registra intenção de propor
 - `GET /exports/opportunities.csv` — exporta CSV
+- `GET /profile` — perfil único `{technologies:[...],countries:[...],updated_at}`; cria o perfil vazio se ainda não existir
+- `PUT /profile` — `{technologies:[...],countries:[...]}`; tecnologias em minúsculas, sem vírgula, até 60 caracteres; países com 2 letras (ex.: `BR`). Lista de países vazia = qualquer país, sem pontos por país. Reavalia todas as oportunidades (atualiza `score`, `score_reasons`, `technologies` e `country`; favorito, descarte, notas e revisões manuais ficam intactos) e retorna o perfil com `rescored` (quantidade reavaliada)
+- `GET /profile/options` — `{technologies:[...],countries:[...]}`: tecnologias conhecidas e países com palavras-chave (`backend/app/services/skills.py`)
 
 OpenAPI navegável em http://127.0.0.1:8000/docs quando a API estiver rodando.
 

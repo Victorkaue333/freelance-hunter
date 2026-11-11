@@ -9,10 +9,12 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from .db import Base, SessionLocal, engine, get_db
-from .models import Application, CollectionRun, Opportunity, Source
+from .models import Application, CollectionRun, Opportunity, Profile, Source
 from .schemas import (ApplicationCreate, ApplicationOut, OpportunityOut, OpportunityUpdate,
-                      RunOut, SourceCreate, SourceOut)
+                      ProfileOut, ProfileSaved, ProfileUpdate, RunOut, SourceCreate, SourceOut)
+from .services.classifier import classify
 from .services.collector import execute_collection, validate_source_url
+from .services.skills import COUNTRY_KEYWORDS, KNOWN_TECH
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -20,7 +22,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="Freelance Hunter", version="0.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3100").split(","), allow_methods=["GET", "POST", "PATCH"], allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3100").split(","), allow_methods=["GET", "POST", "PATCH", "PUT"], allow_headers=["Content-Type"])
 
 @app.get("/api/v1/health")
 def health():
@@ -97,6 +99,42 @@ def patch_opportunity(opportunity_id: str, body: OpportunityUpdate, db: Session 
     db.commit()
     db.refresh(record)
     return record
+
+def load_profile(db: Session) -> Profile:
+    profile = db.get(Profile, "default")
+    if profile is None:
+        profile = Profile(id="default")
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
+    return profile
+
+def profile_out(profile: Profile) -> dict:
+    return {"technologies": [t for t in profile.technologies.split(",") if t],
+            "countries": [c for c in profile.countries.split(",") if c], "updated_at": profile.updated_at}
+
+@app.get("/api/v1/profile", response_model=ProfileOut)
+def get_profile(db: Session = Depends(get_db)):
+    return profile_out(load_profile(db))
+
+@app.get("/api/v1/profile/options")
+def profile_options():
+    return {"technologies": KNOWN_TECH, "countries": list(COUNTRY_KEYWORDS)}
+
+@app.put("/api/v1/profile", response_model=ProfileSaved)
+def put_profile(body: ProfileUpdate, db: Session = Depends(get_db)):
+    profile = load_profile(db)
+    profile.technologies = ",".join(dict.fromkeys(t.strip().lower() for t in body.technologies if t.strip()))
+    profile.countries = ",".join(dict.fromkeys(c.upper() for c in body.countries))
+    rows = db.scalars(select(Opportunity)).all()
+    # Reavalia só o score e o que ele usa; favorito, descarte, notas e revisões manuais ficam intactos.
+    for row in rows:
+        fields = classify(row.title, row.description, row.published_at, profile)
+        row.score, row.score_reasons = fields["score"], fields["score_reasons"]
+        row.technologies, row.country = fields["technologies"], fields["country"]
+    db.commit()
+    db.refresh(profile)
+    return {**profile_out(profile), "rescored": len(rows)}
 
 @app.post("/api/v1/collections", response_model=RunOut, status_code=202)
 async def collect(db: Session = Depends(get_db)):

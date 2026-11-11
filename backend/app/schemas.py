@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 class SourceCreate(BaseModel):
@@ -67,3 +68,15 @@ class RunOut(BaseModel):
     found: int
     added: int
     errors: str
+
+class ProfileUpdate(BaseModel):
+    technologies: list[Annotated[str, Field(max_length=60, pattern="^[^,]*$")]] = Field(default_factory=list, max_length=200)
+    countries: list[Annotated[str, Field(pattern="^[A-Za-z]{2}$")]] = Field(default_factory=list, max_length=50)
+
+class ProfileOut(BaseModel):
+    technologies: list[str]
+    countries: list[str]
+    updated_at: datetime
+
+class ProfileSaved(ProfileOut):
+    rescored: int

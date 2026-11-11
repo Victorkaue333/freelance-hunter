@@ -1,14 +1,16 @@
 import re
 from datetime import datetime, timezone
+from ..models import Profile
+from .skills import detect_country, detect_tech, mentions
 
-TECH = ("python", "fastapi", "react", "next.js", "nextjs", "typescript", "javascript", "node", "nestjs", "postgresql", "docker", "wordpress", "webflow", "tailwind", "figma")
 HIRING = ("hiring", "looking for", "seeking", "need a developer", "preciso de", "contratando", "procuramos", "buscamos", "freelancer wanted", "vaga para")
 OFFERING = ("for hire", "available for work", "hire me", "disponível para", "ofereço meus serviços", "procurando trabalho")
 BUDGET = re.compile(r"(?:R\$|US\$|\$|€)\s?\d[\d.,]*(?:\s?(?:-|a|to)\s?(?:R\$|US\$|\$|€)?\s?\d[\d.,]*)?", re.I)
 
-def classify(title: str, description: str, published_at: datetime | None = None) -> dict:
+def classify(title: str, description: str, published_at: datetime | None = None, profile: Profile | None = None) -> dict:
     text = f"{title} {description}".lower()
-    found = sorted({t for t in TECH if t in text})
+    found = detect_tech(text)
+    country = detect_country(text)
     hiring = "not_hiring" if any(p in text for p in OFFERING) else "hiring" if any(p in text for p in HIRING) else "review"
     # Um link aberto não comprova que o canal de contato é gratuito.
     contact = "unverified"
@@ -19,6 +21,13 @@ def classify(title: str, description: str, published_at: datetime | None = None)
     reasons: list[tuple[str, int]] = []
     if found:
         reasons.append((f"Tecnologias: {', '.join(found)}", min(30, len(found) * 6)))
+    if profile:
+        # Busca as tecnologias do perfil no texto, inclusive as digitadas fora de KNOWN_TECH.
+        matched = sorted(t for t in profile.technologies.split(",") if t and mentions(t, text))
+        if matched:
+            reasons.append((f"Bate com seu perfil: {', '.join(matched)}", min(24, len(matched) * 8)))
+        if country and country in profile.countries.split(","):
+            reasons.append((f"País de interesse: {country}", 10))
     if hiring == "hiring":
         reasons.append(("Anúncio de contratação", 20))
     if remote == "remote":
@@ -34,4 +43,4 @@ def classify(title: str, description: str, published_at: datetime | None = None)
             reasons.append(("Publicado há até 30 dias", 8))
     score = max(0, min(100, sum(points for _, points in reasons)))
     score_reasons = "; ".join(f"{label} (+{points})" for label, points in reasons)
-    return {"technologies": ", ".join(found), "hiring_status": hiring, "contact_status": contact, "remote_status": remote, "budget": budget, "score": score, "score_reasons": score_reasons}
+    return {"technologies": ", ".join(found), "hiring_status": hiring, "contact_status": contact, "remote_status": remote, "budget": budget, "country": country, "score": score, "score_reasons": score_reasons}

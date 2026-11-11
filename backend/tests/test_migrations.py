@@ -13,4 +13,4 @@ def test_alembic_upgrade_head_creates_tables(tmp_path):
     with sqlite3.connect(db) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
-    assert {"sources", "opportunities", "collection_runs", "applications", "alembic_version"} <= tables
+    assert {"sources", "opportunities", "collection_runs", "applications", "profiles", "alembic_version"} <= tables

@@ -3,6 +3,9 @@ export type Opportunity={id:string;title:string;url:string;description:string;sc
 export type Source={id:string;name:string;url:string;kind:"rss"|"html";enabled:boolean};
 export type Run={id:string;status:string;started_at:string;finished_at:string|null;found:number;added:number;errors:string};
 export type Application={id:string;opportunity_id:string;status:string;amount:number|null;notes:string;updated_at:string};
+export type Profile={technologies:string[];countries:string[];updated_at:string};
+export type ProfileSaved=Profile&{rescored:number};
+export type ProfileOptions={technologies:string[];countries:string[]};
 export type Stats={total:number;hiring:number;favorites:number;sources:number;applications:number};
 export async function api<T>(path:string,init?:RequestInit):Promise<T>{const r=await fetch(API+path,{...init,cache:"no-store",headers:{"Content-Type":"application/json",...init?.headers}});if(!r.ok){let reason=`Erro HTTP ${r.status}`;try{const body=await r.json();reason=typeof body.detail==="string"?body.detail:reason}catch{}throw new Error(reason)}return r.json() as Promise<T>}
 export function exportUrl(){return API+"/exports/opportunities.csv"}

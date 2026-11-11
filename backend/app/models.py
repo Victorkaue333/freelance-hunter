@@ -57,3 +57,12 @@ class Application(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     opportunity: Mapped[Opportunity] = relationship()
+
+class Profile(Base):
+    __tablename__ = "profiles"
+    # Linha única "default": o app é local e de um só usuário.
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="default")
+    technologies: Mapped[str] = mapped_column(Text, default="")  # minúsculas, separadas por vírgula
+    countries: Mapped[str] = mapped_column(Text, default="")  # códigos ISO-2, separados por vírgula
+    cv_text: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

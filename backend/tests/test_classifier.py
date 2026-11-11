@@ -25,3 +25,23 @@ def test_score_reasons_explain_score():
 def test_score_reasons_empty_without_signals():
     result = classify("Projeto", "Sem detalhes")
     assert result["score"] == 0 and result["score_reasons"] == ""
+
+def test_profile_match_adds_points():
+    from app.models import Profile
+    profile = Profile(technologies="python,svelte kit", countries="BR")
+    result = classify("Hiring Python dev", "Projeto Svelte Kit para empresa de São Paulo", profile=profile)
+    assert "Bate com seu perfil: python, svelte kit (+16)" in result["score_reasons"]
+    assert "País de interesse: BR (+10)" in result["score_reasons"]
+    assert result["country"] == "BR"
+
+def test_country_detection_whole_word():
+    assert classify("Remote job", "US only, New York timezone")["country"] == "US"
+    assert classify("Job", "Equipe em Porto Alegre")["country"] == "BR"
+    assert classify("Job", "Duke University research")["country"] is None  # "uk" só como palavra inteira
+    assert classify("Reactive builder", "Nodes and cluster")["technologies"] == ""  # palavra inteira
+
+def test_no_profile_keeps_old_reasons():
+    result = classify("Hiring Python", "Projeto em Lisboa")
+    assert result["country"] == "PT"
+    assert "perfil" not in result["score_reasons"] and "País" not in result["score_reasons"]
+    assert result["score"] == 26
