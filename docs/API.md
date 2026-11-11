@@ -3,7 +3,7 @@
 - `GET /health` — status da API
 - `GET /stats` — totais
 - `GET /sources` — lista fontes
-- `POST /sources` — `{name,url,kind:'rss'|'html',enabled}`
+- `POST /sources` — `{name,url,kind:'rss'|'html'|'reddit',enabled}`. Para `reddit`, a URL é `https://www.reddit.com/r/<subreddit>/` ou `https://www.reddit.com/r/<subreddit>/new/`; a coleta usa a API oficial (OAuth app-only, posts novos, até 50 por execução) e exige `REDDIT_CLIENT_ID` e `REDDIT_CLIENT_SECRET` (ver `docs/ENVIRONMENT.md`). Sem credenciais, o erro aparece em `errors` da execução
 - `PATCH /sources/{id}?enabled=true|false` — habilita/desabilita
 - `GET /opportunities?q=&hiring_only=&favorites=&contact=&limit=` — lista filtrada
 - `GET /opportunities/{id}` — detalhe

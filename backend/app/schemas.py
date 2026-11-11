@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 class SourceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     url: HttpUrl
-    kind: str = Field(default="rss", pattern="^(rss|html)$")
+    kind: str = Field(default="rss", pattern="^(rss|html|reddit)$")
     enabled: bool = True
 
 class SourceOut(BaseModel):

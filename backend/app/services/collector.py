@@ -5,9 +5,12 @@ from urllib.parse import urlparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from ..collectors.html import collect_html
+from ..collectors.reddit import collect_reddit
 from ..collectors.rss import collect_rss
 from ..models import CollectionRun, Opportunity, Profile, Source
 from .classifier import classify
+
+COLLECTORS = {"rss": collect_rss, "html": collect_html, "reddit": collect_reddit}
 
 # Segurança: evitar SSRF em páginas internas e metadata cloud. Restrição de redirects nos clients.
 def validate_source_url(url: str) -> None:
@@ -30,7 +33,9 @@ async def execute_collection(session: Session, run: CollectionRun) -> None:
         for source in session.scalars(select(Source).where(Source.enabled.is_(True))).all():
             try:
                 validate_source_url(source.url)
-                records = await (collect_rss(source.url) if source.kind == "rss" else collect_html(source.url))
+                if source.kind not in COLLECTORS:
+                    raise ValueError(f"Tipo de fonte desconhecido: {source.kind}")
+                records = await COLLECTORS[source.kind](source.url)
                 run.found += len(records)
                 for record in records:
                     # Link externo salvo para abertura manual, nunca seguido pelo coletor.
