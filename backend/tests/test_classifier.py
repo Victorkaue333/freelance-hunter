@@ -45,3 +45,9 @@ def test_no_profile_keeps_old_reasons():
     assert result["country"] == "PT"
     assert "perfil" not in result["score_reasons"] and "País" not in result["score_reasons"]
     assert result["score"] == 26
+
+def test_offering_wins_over_hiring():
+    assert classify("SEEKING WORK", "React developer")["hiring_status"] == "not_hiring"
+    assert classify("SEEKING FREELANCER", "React developer")["hiring_status"] == "hiring"
+    assert classify("[Hiring] React dev", "")["hiring_status"] == "hiring"
+    assert classify("[For Hire] React dev", "")["hiring_status"] == "not_hiring"

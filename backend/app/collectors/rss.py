@@ -4,6 +4,13 @@ from urllib.parse import urlparse
 import httpx
 from bs4 import BeautifulSoup
 
+def comment_title(title: str, text: str) -> tuple[str, str]:
+    # hnrss: comentários vêm como `New comment by <user> in "Ask HN: ..."`; o texto do comentário vira o título.
+    clean = " ".join(text.split())
+    if not title.startswith("New comment by") or not clean:
+        return title, text
+    return (clean[:120].rstrip() + "…" if len(clean) > 120 else clean), f"{title}\n{text}"
+
 async def collect_rss(url: str) -> list[dict]:
     try:
         import feedparser
@@ -24,6 +31,6 @@ async def collect_rss(url: str) -> list[dict]:
         if entry.get("published_parsed"):
             dt = datetime(*entry.published_parsed[:6], tzinfo=timezone.utc)
         raw = entry.get("summary", "")
-        text = BeautifulSoup(raw, "html.parser").get_text(" ", strip=True)
-        items.append({"title":entry.get("title", "Sem título")[:500], "url":link[:2048], "description":text[:10000], "published_at":dt})
+        title, text = comment_title(entry.get("title", "Sem título"), BeautifulSoup(raw, "html.parser").get_text(" ", strip=True))
+        items.append({"title":title[:500], "url":link[:2048], "description":text[:10000], "published_at":dt})
     return items

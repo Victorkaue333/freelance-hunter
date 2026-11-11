@@ -3,8 +3,9 @@ from datetime import datetime, timezone
 from ..models import Profile
 from .skills import detect_country, detect_tech, mentions
 
-HIRING = ("hiring", "looking for", "seeking", "need a developer", "preciso de", "contratando", "procuramos", "buscamos", "freelancer wanted", "vaga para")
-OFFERING = ("for hire", "available for work", "hire me", "disponível para", "ofereço meus serviços", "procurando trabalho")
+HIRING = ("hiring", "[hiring]", "looking for", "seeking", "seeking freelancer", "need a developer", "preciso de", "contratando", "procuramos", "buscamos", "freelancer wanted", "vaga para")
+# Conferido antes de HIRING: "seeking work" contém "seeking".
+OFFERING = ("for hire", "[for hire]", "available for hire", "available for work", "seeking work", "open to work", "hire me", "disponível para", "ofereço meus serviços", "procurando trabalho")
 BUDGET = re.compile(r"(?:R\$|US\$|\$|€)\s?\d[\d.,]*(?:\s?(?:-|a|to)\s?(?:R\$|US\$|\$|€)?\s?\d[\d.,]*)?", re.I)
 
 def classify(title: str, description: str, published_at: datetime | None = None, profile: Profile | None = None) -> dict:
