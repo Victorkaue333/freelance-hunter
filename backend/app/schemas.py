@@ -76,6 +76,7 @@ class ProfileUpdate(BaseModel):
 class ProfileOut(BaseModel):
     technologies: list[str]
     countries: list[str]
+    cv_chars: int
     updated_at: datetime
 
 class ProfileSaved(ProfileOut):

@@ -16,10 +16,11 @@
 - `GET /applications` — lista propostas
 - `POST /applications` — registra intenção de propor
 - `GET /exports/opportunities.csv` — exporta CSV
-- `GET /profile` — perfil único `{technologies:[...],countries:[...],updated_at}`; cria o perfil vazio se ainda não existir
+- `GET /profile` — perfil único `{technologies:[...],countries:[...],cv_chars,updated_at}` (`cv_chars` é o tamanho do texto do currículo salvo; o texto em si não é retornado); cria o perfil vazio se ainda não existir
 - `PUT /profile` — `{technologies:[...],countries:[...]}`; tecnologias em minúsculas, sem vírgula, até 60 caracteres; países com 2 letras (ex.: `BR`). Lista de países vazia = qualquer país, sem pontos por país. Reavalia todas as oportunidades (atualiza `score`, `score_reasons`, `technologies` e `country`; favorito, descarte, notas e revisões manuais ficam intactos) e retorna o perfil com `rescored` (quantidade reavaliada)
+- `POST /profile/cv` — multipart com campo `file` (`.pdf` ou `.docx`, até 5 MB). Extrai o texto, guarda em `profiles.cv_text` (substitui o anterior) e retorna `{detected:[...],chars}`: tecnologias de `KNOWN_TECH` encontradas e tamanho do texto. Não altera as tecnologias do perfil; a confirmação é feita na interface e salva via `PUT /profile`. `413` acima de 5 MB; `422` para outro tipo ou arquivo ilegível
 - `GET /profile/options` — `{technologies:[...],countries:[...]}`: tecnologias conhecidas e países com palavras-chave (`backend/app/services/skills.py`)
 
 OpenAPI navegável em http://127.0.0.1:8000/docs quando a API estiver rodando.
 
-Erros: `404` inexistente, `409` conflito, `422` validação. A API local **não tem autenticação** e não deve ser exposta em rede pública.
+Erros: `404` inexistente, `409` conflito, `413` arquivo grande demais, `422` validação. A API local **não tem autenticação** e não deve ser exposta em rede pública.

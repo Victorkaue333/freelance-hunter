@@ -3,9 +3,11 @@ import csv
 import io
 import os
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, HTTPException, Query
+from docx import Document
+from fastapi import Depends, FastAPI, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from pypdf import PdfReader
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from .db import Base, SessionLocal, engine, get_db
@@ -14,7 +16,7 @@ from .schemas import (ApplicationCreate, ApplicationOut, OpportunityOut, Opportu
                       ProfileOut, ProfileSaved, ProfileUpdate, RunOut, SourceCreate, SourceOut)
 from .services.classifier import classify
 from .services.collector import execute_collection, validate_source_url
-from .services.skills import COUNTRY_KEYWORDS, KNOWN_TECH
+from .services.skills import COUNTRY_KEYWORDS, KNOWN_TECH, detect_tech
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -111,7 +113,8 @@ def load_profile(db: Session) -> Profile:
 
 def profile_out(profile: Profile) -> dict:
     return {"technologies": [t for t in profile.technologies.split(",") if t],
-            "countries": [c for c in profile.countries.split(",") if c], "updated_at": profile.updated_at}
+            "countries": [c for c in profile.countries.split(",") if c], "cv_chars": len(profile.cv_text),
+            "updated_at": profile.updated_at}
 
 @app.get("/api/v1/profile", response_model=ProfileOut)
 def get_profile(db: Session = Depends(get_db)):
@@ -135,6 +138,32 @@ def put_profile(body: ProfileUpdate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(profile)
     return {**profile_out(profile), "rescored": len(rows)}
+
+CV_MAX_BYTES = 5 * 1024 * 1024
+
+@app.post("/api/v1/profile/cv")
+def upload_cv(file: UploadFile, db: Session = Depends(get_db)):
+    data = file.file.read(CV_MAX_BYTES + 1)
+    if len(data) > CV_MAX_BYTES:
+        raise HTTPException(413, "Arquivo maior que 5 MB")
+    name = (file.filename or "").lower()
+    is_pdf = name.endswith(".pdf") and data.startswith(b"%PDF")
+    if not is_pdf and not (name.endswith(".docx") and data.startswith(b"PK")):
+        raise HTTPException(422, "Envie um arquivo PDF ou DOCX")
+    try:
+        if is_pdf:
+            text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages)
+        else:
+            doc = Document(io.BytesIO(data))
+            text = "\n".join([p.text for p in doc.paragraphs] + [c.text for t in doc.tables for r in t.rows for c in r.cells])
+    except Exception:
+        # Sem detalhes da exceção: a mensagem poderia carregar trechos do currículo.
+        raise HTTPException(422, "Não foi possível ler o arquivo") from None
+    # O texto fica só no banco local; a resposta traz apenas as tecnologias e o tamanho.
+    profile = load_profile(db)
+    profile.cv_text = text.strip()
+    db.commit()
+    return {"detected": detect_tech(profile.cv_text), "chars": len(profile.cv_text)}
 
 @app.post("/api/v1/collections", response_model=RunOut, status_code=202)
 async def collect(db: Session = Depends(get_db)):
