@@ -14,6 +14,9 @@ A sessão principal orquestra e delega. Regras:
 - Tarefas independentes saem em paralelo, numa única mensagem. Cada agente recebe arquivos, convenções e limites explícitos e devolve relatório: arquivos alterados, comandos rodados, pendências.
 - A sessão principal não refaz trabalho delegado. Só verifica (`pytest`, `npm run typecheck`, `npm run build`, `curl`) e integra.
 
+- Nunca rodar `npm run build` com o dev server do Next ativo: o build apaga `frontend/.next` e derruba o `localhost:3100`. Agentes usam só `npm run typecheck`; o build fica com a sessão principal ou com o Docker.
+- Agentes não iniciam nem param servidores. Reinício do backend (sem `--reload`) é tarefa da sessão principal depois do merge.
+
 ## Docker
 
 Arquivos Docker ficam em `docker/`. Subir tudo: `docker compose -f docker/docker-compose.yml up --build`.
