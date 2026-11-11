@@ -1,6 +1,6 @@
 const API=process.env.NEXT_PUBLIC_API_URL??"http://127.0.0.1:8000/api/v1";
 export type Opportunity={id:string;title:string;url:string;description:string;score:number;score_reasons:string;technologies:string;budget:string|null;hiring_status:"hiring"|"review"|"not_hiring";contact_status:"free"|"paid"|"unverified";remote_status:string;country:string|null;published_at:string|null;collected_at:string;favorite:boolean;dismissed:boolean;notes:string;source_id:string};
-export type Source={id:string;name:string;url:string;kind:"rss"|"html";enabled:boolean};
+export type Source={id:string;name:string;url:string;kind:"rss"|"html"|"reddit";enabled:boolean};
 export type Run={id:string;status:string;started_at:string;finished_at:string|null;found:number;added:number;errors:string};
 export type Application={id:string;opportunity_id:string;status:string;amount:number|null;notes:string;updated_at:string};
 export type Profile={technologies:string[];countries:string[];cv_chars:number;updated_at:string};
